@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Simulador de Renda Fixa</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial,sans-serif;
+    background:#f4f7fb;
+    padding:16px;
+    color:#222;
+}
+
+.container{
+    max-width:700px;
+    margin:auto;
+}
+
+.card{
+    background:#fff;
+    border-radius:20px;
+    padding:20px;
+    box-shadow:0 4px 20px rgba(0,0,0,.08);
+}
+
+h1{
+    text-align:center;
+    color:#1e40af;
+    margin-bottom:24px;
+}
+
+label{
+    display:block;
+    font-weight:600;
+    margin-bottom:8px;
+    margin-top:12px;
+}
+
+input{
+    width:100%;
+    height:50px;
+    border:1px solid #dbe1ea;
+    border-radius:12px;
+    padding:0 12px;
+    font-size:16px;
+}
+
+button{
+    width:100%;
+    height:55px;
+    margin-top:20px;
+    border:none;
+    background:#2563eb;
+    color:#fff;
+    font-size:18px;
+    font-weight:bold;
+    border-radius:12px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+.resultado{
+    margin-top:24px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+th{
+    background:#2563eb;
+    color:white;
+    padding:12px;
+    font-size:14px;
+}
+
+td{
+    padding:12px;
+    border-bottom:1px solid #eee;
+}
+
+tr:nth-child(even){
+    background:#f8fafc;
+}
+
+.melhor{
+    background:#dcfce7 !important;
+    font-weight:bold;
+}
+
+.obs{
+    margin-top:15px;
+    font-size:12px;
+    color:#666;
+    line-height:1.6;
+}
+
+@media(max-width:480px){
+
+    h1{
+        font-size:22px;
+    }
+
+    td,th{
+        font-size:12px;
+        padding:8px;
+    }
+
+}
+
+@media (prefers-color-scheme: dark){
+
+    body{
+        background:#0f172a;
+        color:#fff;
+    }
+
+    .card{
+        background:#1e293b;
+    }
+
+    input{
+        background:#334155;
+        color:#fff;
+        border-color:#475569;
+    }
+
+    td{
+        border-color:#334155;
+    }
+
+    tr:nth-child(even){
+        background:#162033;
+    }
+
+    .obs{
+        color:#cbd5e1;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="card">
+
+        <h1>📈 Simulador de Renda Fixa</h1>
+
+        <label>Valor Investido (R$)</label>
+        <input type="number" id="valor" value="10000">
+
+        <label>Prazo (dias)</label>
+        <input type="number" id="dias" value="365">
+
+        <label>CDI Atual (%)</label>
+        <input type="number" id="di" value="13.65">
+
+        <label>CDB (% do CDI)</label>
+        <input type="number" id="percentualCdb" value="110">
+
+        <label>LCI / LCA (% do CDI)</label>
+        <input type="number" id="percentualLci" value="95">
+
+        <label>CDB Prefixado (%)</label>
+        <input type="number" id="prefixadoCdb" value="14">
+
+        <label>LCI / LCA Prefixado (%)</label>
+        <input type="number" id="prefixadoLci" value="13">
+
+        <button onclick="calcular()">
+            Simular Investimentos
+        </button>
+
+        <div id="resultado" class="resultado"></div>
+
+    </div>
+
+</div>
+
+<script>
+
+function aliquotaIR(dias){
+
+    if(dias <= 180) return 22.5;
+    if(dias <= 360) return 20;
+    if(dias <= 720) return 17.5;
+
+    return 15;
+}
+
+function moeda(valor){
+
+    return valor.toLocaleString('pt-BR',{
+        style:'currency',
+        currency:'BRL'
+    });
+
+}
+
+function calcular(){
+
+    const valor =
+        Number(document.getElementById('valor').value);
+
+    const dias =
+        Number(document.getElementById('dias').value);
+
+    const di =
+        Number(document.getElementById('di').value);
+
+    const percentualCdb =
+        Number(document.getElementById('percentualCdb').value);
+
+    const percentualLci =
+        Number(document.getElementById('percentualLci').value);
+
+    const prefixadoCdb =
+        Number(document.getElementById('prefixadoCdb').value);
+
+    const prefixadoLci =
+        Number(document.getElementById('prefixadoLci').value);
+
+    const ir =
+        aliquotaIR(dias) / 100;
+
+    function calcularInvestimento(taxaAnual, possuiIR){
+
+        const rendimentoBruto =
+            valor *
+            (
+                Math.pow(
+                    1 + taxaAnual/100,
+                    dias/365
+                ) - 1
+            );
+
+        const imposto =
+            possuiIR
+            ? rendimentoBruto * ir
+            : 0;
+
+        const liquido =
+            rendimentoBruto - imposto;
+
+        return valor + liquido;
+    }
+
+    const taxaCdbDi =
+        di * percentualCdb / 100;
+
+    const taxaLciDi =
+        di * percentualLci / 100;
+
+    const investimentos = [
+
+        {
+            nome:`CDB ${percentualCdb}% CDI`,
+            valor:calcularInvestimento(
+                taxaCdbDi,
+                true
+            )
+        },
+
+        {
+            nome:`LCI/LCA ${percentualLci}% CDI`,
+            valor:calcularInvestimento(
+                taxaLciDi,
+                false
+            )
+        },
+
+        {
+            nome:`CDB Prefixado ${prefixadoCdb}%`,
+            valor:calcularInvestimento(
+                prefixadoCdb,
+                true
+            )
+        },
+
+        {
+            nome:`LCI/LCA Prefixado ${prefixadoLci}%`,
+            valor:calcularInvestimento(
+                prefixadoLci,
+                false
+            )
+        },
+
+        {
+            nome:"Poupança",
+            valor:calcularInvestimento(
+                6.17,
+                false
+            )
+        }
+    ];
+
+    investimentos.sort(
+        (a,b) => b.valor - a.valor
+    );
+
+    let html = `
+        <h3>🏆 Ranking de Rentabilidade</h3>
+
+        <table>
+
+        <thead>
+        <tr>
+            <th>Posição</th>
+            <th>Investimento</th>
+            <th>Valor Final</th>
+        </tr>
+        </thead>
+
+        <tbody>
+    `;
+
+    investimentos.forEach((item,index)=>{
+
+        const medalha =
+            index===0 ? "🥇" :
+            index===1 ? "🥈" :
+            index===2 ? "🥉" :
+            "•";
+
+        html += `
+        <tr class="${index===0 ? 'melhor' : ''}">
+            <td>${medalha}</td>
+            <td>${item.nome}</td>
+            <td>${moeda(item.valor)}</td>
+        </tr>
+        `;
+    });
+
+    html += `
+        </tbody>
+        </table>
+
+        <div class="obs">
+            • CDB considera IR regressivo.<br>
+            • LCI e LCA são isentas de IR.<br>
+            • Poupança utiliza rendimento anual aproximado de 6,17%.<br>
+            • Simulação apenas para fins educacionais.
+        </div>
+    `;
+
+    document.getElementById('resultado').innerHTML =
+        html;
+}
+
+calcular();
+
+</script>
+
+</body>
+</html>
